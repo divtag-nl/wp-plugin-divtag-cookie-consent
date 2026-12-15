@@ -56,6 +56,19 @@ if (get_options.contact_url) {
   contactUrl = get_options.contact_url;
 }
 
+function escapeHtmlAttribute(value) {
+  return String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// Link to the cookie policy, appended to the texts when a cookie policy url is set
+function cookiePolicyLink(label) {
+  if (!get_options.cookie_policy_url) {
+    return '';
+  }
+
+  return ` <a href="${escapeHtmlAttribute(get_options.cookie_policy_url)}" target="_blank" rel="noopener">${label}</a>`;
+}
+
 // Categories the admin chose to hide, e.g. when the site places no cookies of that kind; necessary is always shown
 const hiddenCategories = Array.isArray(get_options.hidden_categories) ? get_options.hidden_categories : [];
 
@@ -219,7 +232,7 @@ CookieConsent.run({
       nl: {
         consentModal: {
           title: options.titleNl,
-          description: options.descriptionNl,
+          description: options.descriptionNl + cookiePolicyLink('Lees ons cookiebeleid'),
           acceptAllBtn: 'Accepteer alles',
           acceptNecessaryBtn: 'Weiger alles',
           showPreferencesBtn: 'Stel individuele voorkeuren in',
@@ -285,7 +298,7 @@ CookieConsent.run({
             },
             {
               title: 'Meer informatie',
-              description: 'Voor vragen omtrent onze policy over cookies en jouw keuzes, neem <a href="' + contactUrl + '">contact op</a>.',
+              description: 'Voor vragen omtrent onze policy over cookies en jouw keuzes, neem <a href="' + contactUrl + '">contact op</a>.' + cookiePolicyLink('Lees ons cookiebeleid'),
             },
           ]),
         },
@@ -293,7 +306,7 @@ CookieConsent.run({
       en: {
         consentModal: {
           title: options.titleEn,
-          description: options.titleEn,
+          description: options.descriptionEn + cookiePolicyLink('Read our cookie policy'),
           acceptAllBtn: 'Accept all',
           acceptNecessaryBtn: 'Reject all',
           showPreferencesBtn: 'Manage Individual preferences',
@@ -359,7 +372,7 @@ CookieConsent.run({
             },
             {
               title: 'More information',
-              description: 'For any queries in relation to my policy on cookies and your choices, please <a href="' + contactUrl + '">contact us</a>.',
+              description: 'For any queries in relation to my policy on cookies and your choices, please <a href="' + contactUrl + '">contact us</a>.' + cookiePolicyLink('Read our cookie policy'),
             },
           ]),
         },

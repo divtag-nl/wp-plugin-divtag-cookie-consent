@@ -197,6 +197,14 @@ class DivtagCookieConsent
     );
 
     add_settings_field(
+      'cookie_policy_url', // id
+      'Cookiebeleid URL', // title
+      [$this, 'cookie_policy_url_callback'], // callback
+      'divtag-cookie-consent-admin', // page
+      'divtag_cookie_consent_main_setting_section' // section
+    );
+
+    add_settings_field(
       'hidden_categories', // id
       'Verberg categorieën', // title
       [$this, 'hidden_categories_callback'], // callback
@@ -310,6 +318,10 @@ class DivtagCookieConsent
       $sanitary_values['google_preferred_sources'] = $input['google_preferred_sources'];
     }
 
+    if (isset($input['cookie_policy_url'])) {
+      $sanitary_values['cookie_policy_url'] = esc_url_raw($input['cookie_policy_url']);
+    }
+
     if (isset($input['hidden_categories']) && is_array($input['hidden_categories'])) {
       $sanitary_values['hidden_categories'] = array_values(array_intersect(
         array_keys($this->hideable_categories()),
@@ -414,6 +426,14 @@ class DivtagCookieConsent
     printf(
       '<input type="checkbox" name="divtag_cookie_consent_option_name[google_preferred_sources]" id="google_preferred_sources" value="google_preferred_sources" %s> <label for="google_preferred_sources">Voeg de Google Preferred Sources service toe aan de strikt noodzakelijke cookies</label>',
       (isset($this->divtag_cookie_consent_options['google_preferred_sources']) && $this->divtag_cookie_consent_options['google_preferred_sources'] === 'google_preferred_sources') ? 'checked' : ''
+    );
+  }
+
+  public function cookie_policy_url_callback()
+  {
+    printf(
+      '<input class="regular-text" type="url" name="divtag_cookie_consent_option_name[cookie_policy_url]" id="cookie_policy_url" value="%s"><p class="description">Als dit is ingevuld, komt er in de cookiemelding en in de cookie-instellingen een link naar het cookiebeleid, die in een nieuw tabblad opent.</p>',
+      isset($this->divtag_cookie_consent_options['cookie_policy_url']) ? esc_attr($this->divtag_cookie_consent_options['cookie_policy_url']) : ''
     );
   }
 
