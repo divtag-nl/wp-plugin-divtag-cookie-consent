@@ -126,6 +126,31 @@ function updateGtagConsent() {
   });
 }
 
+// Consent Mode basic mode: GTM only loads once analytics consent is given, so nothing reaches Google before that.
+// Called after updateGtagConsent, so GTM finds the consent update in the dataLayer before its first event.
+const gtmCode = get_options.google_tag_manager_code;
+const gtmBasicMode = Boolean(get_options.gtm_basic_mode && gtmCode);
+let gtmLoaded = false;
+
+function loadGtmAfterConsent() {
+  if (!gtmBasicMode || gtmLoaded || consentFor(SERVICE_ANALYTICS_STORAGE, CAT_ANALYTICS) !== 'granted') {
+    return;
+  }
+
+  gtmLoaded = true;
+  window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+
+  const script = document.createElement('script');
+  script.async = true;
+  script.src = 'https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(gtmCode);
+  document.head.appendChild(script);
+}
+
+function handleConsent() {
+  updateGtagConsent();
+  loadGtmAfterConsent();
+}
+
 // Services under the necessary category; Google Preferred Sources is optional (admin toggle)
 const necessaryServices = {};
 
@@ -161,13 +186,13 @@ CookieConsent.run({
 
   // Trigger consent update when user choices change
   onFirstConsent: () => {
-    updateGtagConsent();
+    handleConsent();
   },
   onConsent: () => {
-    updateGtagConsent();
+    handleConsent();
   },
   onChange: () => {
-    updateGtagConsent();
+    handleConsent();
   },
 
   categories: visibleCategories({

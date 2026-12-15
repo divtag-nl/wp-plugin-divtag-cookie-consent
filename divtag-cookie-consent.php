@@ -281,6 +281,14 @@ class DivtagCookieConsent
       'divtag-cookie-consent-admin', // page
       'divtag_cookie_consent_settings_modal_section' // section
     );
+
+    add_settings_field(
+      'gtm_basic_mode', // id
+      'Consent Mode basismodus', // title
+      [$this, 'gtm_basic_mode_callback'], // callback
+      'divtag-cookie-consent-admin', // page
+      'divtag_cookie_consent_settings_modal_section' // section
+    );
   }
 
   public function divtag_cookie_consent_sanitize($input)
@@ -355,6 +363,10 @@ class DivtagCookieConsent
 
     if (isset($input['google_tag_manager_code'])) {
       $sanitary_values['google_tag_manager_code'] = $input['google_tag_manager_code'];
+    }
+
+    if (isset($input['gtm_basic_mode'])) {
+      $sanitary_values['gtm_basic_mode'] = 'gtm_basic_mode';
     }
 
     return $sanitary_values;
@@ -537,6 +549,14 @@ class DivtagCookieConsent
       isset($this->divtag_cookie_consent_options['google_tag_manager_code']) ? esc_attr($this->divtag_cookie_consent_options['google_tag_manager_code']) : ''
     );
   }
+
+  public function gtm_basic_mode_callback()
+  {
+    printf(
+      '<input type="checkbox" name="divtag_cookie_consent_option_name[gtm_basic_mode]" id="gtm_basic_mode" value="gtm_basic_mode" %s> <label for="gtm_basic_mode">Laad Google Tag Manager pas na toestemming voor analytische cookies</label><p class="description">Zonder toestemming gaat er dan niets naar Google. Staat dit uit, dan laadt Google Tag Manager meteen met alle Consent Mode-signalen op "denied" (geavanceerde modus).</p>',
+      (isset($this->divtag_cookie_consent_options['gtm_basic_mode']) && $this->divtag_cookie_consent_options['gtm_basic_mode'] === 'gtm_basic_mode') ? 'checked' : ''
+    );
+  }
 }
 
 if (is_admin()) {
@@ -549,6 +569,11 @@ function divtag_add_gtm_script() {
   }
 
   $options = get_option( 'divtag_cookie_consent_option_name' );
+
+  // In basic mode the client script loads GTM itself, once analytics consent is given
+  if ( ! empty( $options['gtm_basic_mode'] ) ) {
+    return;
+  }
 
   if ( isset( $options['google_tag_manager_code'] ) && ! empty( $options['google_tag_manager_code'] ) ) {
     $gtm_code = $options['google_tag_manager_code'];
