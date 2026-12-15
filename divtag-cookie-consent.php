@@ -196,6 +196,14 @@ class DivtagCookieConsent
       'divtag_cookie_consent_main_setting_section' // section
     );
 
+    add_settings_field(
+      'hidden_categories', // id
+      'Verberg categorieën', // title
+      [$this, 'hidden_categories_callback'], // callback
+      'divtag-cookie-consent-admin', // page
+      'divtag_cookie_consent_main_setting_section' // section
+    );
+
     add_settings_section(
       'divtag_cookie_consent_consent_modal_section', // id
       'Consent Modal', // title
@@ -302,6 +310,13 @@ class DivtagCookieConsent
       $sanitary_values['google_preferred_sources'] = $input['google_preferred_sources'];
     }
 
+    if (isset($input['hidden_categories']) && is_array($input['hidden_categories'])) {
+      $sanitary_values['hidden_categories'] = array_values(array_intersect(
+        array_keys($this->hideable_categories()),
+        $input['hidden_categories']
+      ));
+    }
+
     if (isset($input['layout'])) {
       $sanitary_values['layout'] = $input['layout'];
     }
@@ -400,6 +415,35 @@ class DivtagCookieConsent
       '<input type="checkbox" name="divtag_cookie_consent_option_name[google_preferred_sources]" id="google_preferred_sources" value="google_preferred_sources" %s> <label for="google_preferred_sources">Voeg de Google Preferred Sources service toe aan de strikt noodzakelijke cookies</label>',
       (isset($this->divtag_cookie_consent_options['google_preferred_sources']) && $this->divtag_cookie_consent_options['google_preferred_sources'] === 'google_preferred_sources') ? 'checked' : ''
     );
+  }
+
+  /**
+   * Categories an admin may hide; necessary is always shown.
+   */
+  private function hideable_categories()
+  {
+    return [
+      'analytics'     => 'Prestaties en analytics',
+      'advertisement' => 'Targeting en advertenties',
+      'functionality' => 'Functionaliteit',
+      'security'      => 'Beveiliging',
+    ];
+  }
+
+  public function hidden_categories_callback()
+  {
+    $hidden = isset($this->divtag_cookie_consent_options['hidden_categories']) ? (array) $this->divtag_cookie_consent_options['hidden_categories'] : [];
+
+    foreach ($this->hideable_categories() as $category => $label) {
+      printf(
+        '<label style="display:block"><input type="checkbox" name="divtag_cookie_consent_option_name[hidden_categories][]" value="%s" %s> %s</label>',
+        esc_attr($category),
+        in_array($category, $hidden, true) ? 'checked' : '',
+        esc_html($label)
+      );
+    }
+
+    echo '<p class="description">Verberg categorieën waarvoor de website geen cookies plaatst. Een verborgen categorie kan niet worden geaccepteerd, dus de bijbehorende Consent Mode-signalen blijven op "denied".</p>';
   }
 
   public function layout_callback()
