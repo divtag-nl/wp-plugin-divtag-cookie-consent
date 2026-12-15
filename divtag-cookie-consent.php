@@ -3,12 +3,12 @@
  * Plugin Name: Divtag Cookie Consent
  * Plugin URI: https://github.com/divtag-nl/wp-plugin-divtag-cookie-consent
  * Description: Cookie Consent by Divtag
- * Version: 2.3.0
+ * Version: 2.4.0
  * Author: Divtag
  * Author URI: https://divtag.nl/
  **/
 
-$GLOBALS['package_version'] = '2.3.0';
+$GLOBALS['package_version'] = '2.4.0';
 
 /**
  * WP Plugin Update checker
@@ -196,6 +196,22 @@ class DivtagCookieConsent
       'divtag_cookie_consent_main_setting_section' // section
     );
 
+    add_settings_field(
+      'cookie_policy_url', // id
+      'Cookiebeleid URL', // title
+      [$this, 'cookie_policy_url_callback'], // callback
+      'divtag-cookie-consent-admin', // page
+      'divtag_cookie_consent_main_setting_section' // section
+    );
+
+    add_settings_field(
+      'hidden_categories', // id
+      'Verberg categorieën', // title
+      [$this, 'hidden_categories_callback'], // callback
+      'divtag-cookie-consent-admin', // page
+      'divtag_cookie_consent_main_setting_section' // section
+    );
+
     add_settings_section(
       'divtag_cookie_consent_consent_modal_section', // id
       'Consent Modal', // title
@@ -265,6 +281,14 @@ class DivtagCookieConsent
       'divtag-cookie-consent-admin', // page
       'divtag_cookie_consent_settings_modal_section' // section
     );
+
+    add_settings_field(
+      'gtm_basic_mode', // id
+      'Consent Mode basismodus', // title
+      [$this, 'gtm_basic_mode_callback'], // callback
+      'divtag-cookie-consent-admin', // page
+      'divtag_cookie_consent_settings_modal_section' // section
+    );
   }
 
   public function divtag_cookie_consent_sanitize($input)
@@ -302,6 +326,17 @@ class DivtagCookieConsent
       $sanitary_values['google_preferred_sources'] = $input['google_preferred_sources'];
     }
 
+    if (isset($input['cookie_policy_url'])) {
+      $sanitary_values['cookie_policy_url'] = esc_url_raw($input['cookie_policy_url']);
+    }
+
+    if (isset($input['hidden_categories']) && is_array($input['hidden_categories'])) {
+      $sanitary_values['hidden_categories'] = array_values(array_intersect(
+        array_keys($this->hideable_categories()),
+        $input['hidden_categories']
+      ));
+    }
+
     if (isset($input['layout'])) {
       $sanitary_values['layout'] = $input['layout'];
     }
@@ -328,6 +363,10 @@ class DivtagCookieConsent
 
     if (isset($input['google_tag_manager_code'])) {
       $sanitary_values['google_tag_manager_code'] = $input['google_tag_manager_code'];
+    }
+
+    if (isset($input['gtm_basic_mode'])) {
+      $sanitary_values['gtm_basic_mode'] = 'gtm_basic_mode';
     }
 
     return $sanitary_values;
@@ -402,6 +441,43 @@ class DivtagCookieConsent
     );
   }
 
+  public function cookie_policy_url_callback()
+  {
+    printf(
+      '<input class="regular-text" type="url" name="divtag_cookie_consent_option_name[cookie_policy_url]" id="cookie_policy_url" value="%s"><p class="description">Als dit is ingevuld, komt er in de cookiemelding en in de cookie-instellingen een link naar het cookiebeleid, die in een nieuw tabblad opent.</p>',
+      isset($this->divtag_cookie_consent_options['cookie_policy_url']) ? esc_attr($this->divtag_cookie_consent_options['cookie_policy_url']) : ''
+    );
+  }
+
+  /**
+   * Categories an admin may hide; necessary is always shown.
+   */
+  private function hideable_categories()
+  {
+    return [
+      'analytics'     => 'Prestaties en analytics',
+      'advertisement' => 'Targeting en advertenties',
+      'functionality' => 'Functionaliteit',
+      'security'      => 'Beveiliging',
+    ];
+  }
+
+  public function hidden_categories_callback()
+  {
+    $hidden = isset($this->divtag_cookie_consent_options['hidden_categories']) ? (array) $this->divtag_cookie_consent_options['hidden_categories'] : [];
+
+    foreach ($this->hideable_categories() as $category => $label) {
+      printf(
+        '<label style="display:block"><input type="checkbox" name="divtag_cookie_consent_option_name[hidden_categories][]" value="%s" %s> %s</label>',
+        esc_attr($category),
+        in_array($category, $hidden, true) ? 'checked' : '',
+        esc_html($label)
+      );
+    }
+
+    echo '<p class="description">Verberg categorieën waarvoor de website geen cookies plaatst. Een verborgen categorie kan niet worden geaccepteerd, dus de bijbehorende Consent Mode-signalen blijven op "denied".</p>';
+  }
+
   public function layout_callback()
   {
     ?> <select name="divtag_cookie_consent_option_name[layout]" id="layout">
@@ -473,6 +549,14 @@ class DivtagCookieConsent
       isset($this->divtag_cookie_consent_options['google_tag_manager_code']) ? esc_attr($this->divtag_cookie_consent_options['google_tag_manager_code']) : ''
     );
   }
+
+  public function gtm_basic_mode_callback()
+  {
+    printf(
+      '<input type="checkbox" name="divtag_cookie_consent_option_name[gtm_basic_mode]" id="gtm_basic_mode" value="gtm_basic_mode" %s> <label for="gtm_basic_mode">Laad Google Tag Manager pas na toestemming voor analytische cookies</label><p class="description">Zonder toestemming gaat er dan niets naar Google. Staat dit uit, dan laadt Google Tag Manager meteen met alle Consent Mode-signalen op "denied" (geavanceerde modus).</p>',
+      (isset($this->divtag_cookie_consent_options['gtm_basic_mode']) && $this->divtag_cookie_consent_options['gtm_basic_mode'] === 'gtm_basic_mode') ? 'checked' : ''
+    );
+  }
 }
 
 if (is_admin()) {
@@ -485,6 +569,11 @@ function divtag_add_gtm_script() {
   }
 
   $options = get_option( 'divtag_cookie_consent_option_name' );
+
+  // In basic mode the client script loads GTM itself, once analytics consent is given
+  if ( ! empty( $options['gtm_basic_mode'] ) ) {
+    return;
+  }
 
   if ( isset( $options['google_tag_manager_code'] ) && ! empty( $options['google_tag_manager_code'] ) ) {
     $gtm_code = $options['google_tag_manager_code'];

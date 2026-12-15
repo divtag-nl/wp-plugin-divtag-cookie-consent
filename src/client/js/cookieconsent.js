@@ -56,6 +56,34 @@ if (get_options.contact_url) {
   contactUrl = get_options.contact_url;
 }
 
+function escapeHtmlAttribute(value) {
+  return String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// Link to the cookie policy, appended to the texts when a cookie policy url is set
+function cookiePolicyLink(label) {
+  if (!get_options.cookie_policy_url) {
+    return '';
+  }
+
+  return ` <a href="${escapeHtmlAttribute(get_options.cookie_policy_url)}" target="_blank" rel="noopener">${label}</a>`;
+}
+
+// Categories the admin chose to hide, e.g. when the site places no cookies of that kind; necessary is always shown
+const hiddenCategories = Array.isArray(get_options.hidden_categories) ? get_options.hidden_categories : [];
+
+function isShownCategory(category) {
+  return category === CAT_NECESSARY || !hiddenCategories.includes(category);
+}
+
+function visibleCategories(categories) {
+  return Object.fromEntries(Object.entries(categories).filter(([category]) => isShownCategory(category)));
+}
+
+function visibleSections(sections) {
+  return sections.filter((section) => !section.linkedCategory || isShownCategory(section.linkedCategory));
+}
+
 // If a button (theme) color is set, override the existing default color
 if (get_options.button_color) {
   document.documentElement.style.setProperty('--cc-btn-primary-bg', get_options.button_color);
@@ -81,16 +109,46 @@ gtag('consent', 'default', {
   [SERVICE_SECURITY_STORAGE]: 'denied',
 });
 
+// A hidden category can never be accepted, so its signals stay denied
+function consentFor(service, category) {
+  return isShownCategory(category) && CookieConsent.acceptedService(service, category) ? 'granted' : 'denied';
+}
+
 function updateGtagConsent() {
   gtag('consent', 'update', {
-    [SERVICE_ANALYTICS_STORAGE]: CookieConsent.acceptedService(SERVICE_ANALYTICS_STORAGE, CAT_ANALYTICS) ? 'granted' : 'denied',
-    [SERVICE_AD_STORAGE]: CookieConsent.acceptedService(SERVICE_AD_STORAGE, CAT_ADVERTISEMENT) ? 'granted' : 'denied',
-    [SERVICE_AD_USER_DATA]: CookieConsent.acceptedService(SERVICE_AD_USER_DATA, CAT_ADVERTISEMENT) ? 'granted' : 'denied',
-    [SERVICE_AD_PERSONALIZATION]: CookieConsent.acceptedService(SERVICE_AD_PERSONALIZATION, CAT_ADVERTISEMENT) ? 'granted' : 'denied',
-    [SERVICE_FUNCTIONALITY_STORAGE]: CookieConsent.acceptedService(SERVICE_FUNCTIONALITY_STORAGE, CAT_FUNCTIONALITY) ? 'granted' : 'denied',
-    [SERVICE_PERSONALIZATION_STORAGE]: CookieConsent.acceptedService(SERVICE_PERSONALIZATION_STORAGE, CAT_FUNCTIONALITY) ? 'granted' : 'denied',
-    [SERVICE_SECURITY_STORAGE]: CookieConsent.acceptedService(SERVICE_SECURITY_STORAGE, CAT_SECURITY) ? 'granted' : 'denied',
+    [SERVICE_ANALYTICS_STORAGE]: consentFor(SERVICE_ANALYTICS_STORAGE, CAT_ANALYTICS),
+    [SERVICE_AD_STORAGE]: consentFor(SERVICE_AD_STORAGE, CAT_ADVERTISEMENT),
+    [SERVICE_AD_USER_DATA]: consentFor(SERVICE_AD_USER_DATA, CAT_ADVERTISEMENT),
+    [SERVICE_AD_PERSONALIZATION]: consentFor(SERVICE_AD_PERSONALIZATION, CAT_ADVERTISEMENT),
+    [SERVICE_FUNCTIONALITY_STORAGE]: consentFor(SERVICE_FUNCTIONALITY_STORAGE, CAT_FUNCTIONALITY),
+    [SERVICE_PERSONALIZATION_STORAGE]: consentFor(SERVICE_PERSONALIZATION_STORAGE, CAT_FUNCTIONALITY),
+    [SERVICE_SECURITY_STORAGE]: consentFor(SERVICE_SECURITY_STORAGE, CAT_SECURITY),
   });
+}
+
+// Consent Mode basic mode: GTM only loads once analytics consent is given, so nothing reaches Google before that.
+// Called after updateGtagConsent, so GTM finds the consent update in the dataLayer before its first event.
+const gtmCode = get_options.google_tag_manager_code;
+const gtmBasicMode = Boolean(get_options.gtm_basic_mode && gtmCode);
+let gtmLoaded = false;
+
+function loadGtmAfterConsent() {
+  if (!gtmBasicMode || gtmLoaded || consentFor(SERVICE_ANALYTICS_STORAGE, CAT_ANALYTICS) !== 'granted') {
+    return;
+  }
+
+  gtmLoaded = true;
+  window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+
+  const script = document.createElement('script');
+  script.async = true;
+  script.src = 'https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(gtmCode);
+  document.head.appendChild(script);
+}
+
+function handleConsent() {
+  updateGtagConsent();
+  loadGtmAfterConsent();
 }
 
 // Services under the necessary category; Google Preferred Sources is optional (admin toggle)
@@ -128,16 +186,16 @@ CookieConsent.run({
 
   // Trigger consent update when user choices change
   onFirstConsent: () => {
-    updateGtagConsent();
+    handleConsent();
   },
   onConsent: () => {
-    updateGtagConsent();
+    handleConsent();
   },
   onChange: () => {
-    updateGtagConsent();
+    handleConsent();
   },
 
-  categories: {
+  categories: visibleCategories({
     [CAT_NECESSARY]: {
       enabled: true,  // this category is enabled by default
       readOnly: true,  // this category cannot be disabled
@@ -191,7 +249,7 @@ CookieConsent.run({
         },
       },
     },
-  },
+  }),
 
   language: {
     autoDetect: 'document',
@@ -199,7 +257,7 @@ CookieConsent.run({
       nl: {
         consentModal: {
           title: options.titleNl,
-          description: options.descriptionNl,
+          description: options.descriptionNl + cookiePolicyLink('Lees ons cookiebeleid'),
           acceptAllBtn: 'Accepteer alles',
           acceptNecessaryBtn: 'Weiger alles',
           showPreferencesBtn: 'Stel individuele voorkeuren in',
@@ -211,7 +269,7 @@ CookieConsent.run({
           savePreferencesBtn: 'Sla voorkeuren op',
           closeIconLabel: 'Sluit modal',
           serviceCounterLabel: 'Service|Services',
-          sections: [
+          sections: visibleSections([
             {
               title: 'Jouw privacy keuzes',
               description: 'We gebruiken cookies om de basis functionaliteiten van de website goed te laten werken. Je kan voor elke niet-strict noodzakelijke categorie kiezen om deze in of uit te schakelen.',
@@ -236,14 +294,14 @@ CookieConsent.run({
                   {
                     name: '_ga',
                     domain: 'Google Analytics',
-                    description: 'Cookie geplaatst door <a href="https://business.safety.google/adscookies/">Google Analytics</a>',
-                    expiration: 'Verloopt na 12 dagen',
+                    description: 'Onderscheidt bezoekers van elkaar. Geplaatst door <a href="https://business.safety.google/adscookies/" target="_blank" rel="noopener">Google Analytics</a>.',
+                    expiration: '2 jaar',
                   },
                   {
-                    name: '_gid',
+                    name: '_ga_&lt;ID&gt;',
                     domain: 'Google Analytics',
-                    description: 'Cookie geplaatst door <a href="https://business.safety.google/adscookies/">Google Analytics</a>',
-                    expiration: 'Sessie',
+                    description: 'Onthoudt de sessie. Geplaatst door <a href="https://business.safety.google/adscookies/" target="_blank" rel="noopener">Google Analytics</a>.',
+                    expiration: '2 jaar',
                   },
                 ],
               },
@@ -265,15 +323,15 @@ CookieConsent.run({
             },
             {
               title: 'Meer informatie',
-              description: 'Voor vragen omtrent onze policy over cookies en jouw keuzes, neem <a href="' + contactUrl + '">contact op</a>.',
+              description: 'Voor vragen omtrent onze policy over cookies en jouw keuzes, neem <a href="' + contactUrl + '">contact op</a>.' + cookiePolicyLink('Lees ons cookiebeleid'),
             },
-          ],
+          ]),
         },
       },
       en: {
         consentModal: {
           title: options.titleEn,
-          description: options.titleEn,
+          description: options.descriptionEn + cookiePolicyLink('Read our cookie policy'),
           acceptAllBtn: 'Accept all',
           acceptNecessaryBtn: 'Reject all',
           showPreferencesBtn: 'Manage Individual preferences',
@@ -285,7 +343,7 @@ CookieConsent.run({
           savePreferencesBtn: 'Accept current selection',
           closeIconLabel: 'Close modal',
           serviceCounterLabel: 'Service|Services',
-          sections: [
+          sections: visibleSections([
             {
               title: 'Your Privacy Choices',
               description: `In this panel you can express some preferences related to the processing of your personal information. You may review and change expressed choices at any time by resurfacing this panel via the provided link. To deny your consent to the specific processing activities described below, switch the toggles to off or use the “Reject all” button and confirm you want to save your choices.`,
@@ -310,14 +368,14 @@ CookieConsent.run({
                   {
                     name: "_ga",
                     domain: "Google Analytics",
-                    description: "Cookie set by <a href=\"https://business.safety.google/adscookies/\">Google Analytics</a>",
-                    expiration: "Expires after 12 days"
+                    description: "Distinguishes visitors. Set by <a href=\"https://business.safety.google/adscookies/\" target=\"_blank\" rel=\"noopener\">Google Analytics</a>.",
+                    expiration: "2 years"
                   },
                   {
-                    name: "_gid",
+                    name: "_ga_&lt;ID&gt;",
                     domain: "Google Analytics",
-                    description: "Cookie set by <a href=\"https://business.safety.google/adscookies/\">Google Analytics</a>",
-                    expiration: "Session"
+                    description: "Persists the session state. Set by <a href=\"https://business.safety.google/adscookies/\" target=\"_blank\" rel=\"noopener\">Google Analytics</a>.",
+                    expiration: "2 years"
                   }
                 ]
               }
@@ -339,9 +397,9 @@ CookieConsent.run({
             },
             {
               title: 'More information',
-              description: 'For any queries in relation to my policy on cookies and your choices, please <a href="' + contactUrl + '">contact us</a>.',
+              description: 'For any queries in relation to my policy on cookies and your choices, please <a href="' + contactUrl + '">contact us</a>.' + cookiePolicyLink('Read our cookie policy'),
             },
-          ],
+          ]),
         },
       },
     },
