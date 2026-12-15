@@ -2,7 +2,7 @@
 Tags: cookies
 Requires at least: 4.0
 Tested up to: 6.8.3
-Stable tag: 2.3.0
+Stable tag: 2.4.0
 Requires PHP: 7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -16,6 +16,13 @@ Wanneer de plugin geïnstalleerd en geactiveerd is, komt er links in het menu bo
 Ga naar de [Plugin-homepagina](https://github.com/divtag-nl/wp-plugin-divtag-cookie-consent) voor meer informatie.
 
 == Changelog ==
+
+= 2.4.0 =
+* Nieuwe instelling om categorieën te verbergen waarvoor de website geen cookies plaatst.
+* Nieuwe instelling voor de URL van het cookiebeleid; de link komt in de cookiemelding en in de cookie-instellingen.
+* Nieuwe instelling voor de Consent Mode basismodus: Google Tag Manager laadt pas na toestemming voor analytische cookies.
+* Het cookieoverzicht toont de cookies van GA4 (_ga en _ga_<ID>) in plaats van _gid.
+* De Engelse cookiemelding toont nu de uitleg in plaats van de titel.
 
 = 2.3.0 =
 * Nieuwe instelling toegevoegd om de Google Preferred Sources service in of uit te schakelen.
@@ -85,6 +92,9 @@ Ga naar de [Plugin-homepagina](https://github.com/divtag-nl/wp-plugin-divtag-coo
 * Eerste release.
 
 == Upgrade Notice ==
+
+= 2.4.0 =
+Gebruik je de basismodus, laad Google Tag Manager dan niet ook nog via het thema of een andere plugin.
 
 = 2.2.0 =
 De Google Consent mode is nu aan de plugin toegevoegd. Dus als je de consent mode al handmatig aan je website hebt toegevoegd, verwijder deze dan om conflicten te voorkomen.

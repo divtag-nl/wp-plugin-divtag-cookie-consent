@@ -3,12 +3,12 @@
  * Plugin Name: Divtag Cookie Consent
  * Plugin URI: https://github.com/divtag-nl/wp-plugin-divtag-cookie-consent
  * Description: Cookie Consent by Divtag
- * Version: 2.3.0
+ * Version: 2.4.0
  * Author: Divtag
  * Author URI: https://divtag.nl/
  **/
 
-$GLOBALS['package_version'] = '2.3.0';
+$GLOBALS['package_version'] = '2.4.0';
 
 /**
  * WP Plugin Update checker
