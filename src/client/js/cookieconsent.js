@@ -269,14 +269,14 @@ CookieConsent.run({
                   {
                     name: '_ga',
                     domain: 'Google Analytics',
-                    description: 'Cookie geplaatst door <a href="https://business.safety.google/adscookies/">Google Analytics</a>',
-                    expiration: 'Verloopt na 12 dagen',
+                    description: 'Onderscheidt bezoekers van elkaar. Geplaatst door <a href="https://business.safety.google/adscookies/" target="_blank" rel="noopener">Google Analytics</a>.',
+                    expiration: '2 jaar',
                   },
                   {
-                    name: '_gid',
+                    name: '_ga_&lt;ID&gt;',
                     domain: 'Google Analytics',
-                    description: 'Cookie geplaatst door <a href="https://business.safety.google/adscookies/">Google Analytics</a>',
-                    expiration: 'Sessie',
+                    description: 'Onthoudt de sessie. Geplaatst door <a href="https://business.safety.google/adscookies/" target="_blank" rel="noopener">Google Analytics</a>.',
+                    expiration: '2 jaar',
                   },
                 ],
               },
@@ -343,14 +343,14 @@ CookieConsent.run({
                   {
                     name: "_ga",
                     domain: "Google Analytics",
-                    description: "Cookie set by <a href=\"https://business.safety.google/adscookies/\">Google Analytics</a>",
-                    expiration: "Expires after 12 days"
+                    description: "Distinguishes visitors. Set by <a href=\"https://business.safety.google/adscookies/\" target=\"_blank\" rel=\"noopener\">Google Analytics</a>.",
+                    expiration: "2 years"
                   },
                   {
-                    name: "_gid",
+                    name: "_ga_&lt;ID&gt;",
                     domain: "Google Analytics",
-                    description: "Cookie set by <a href=\"https://business.safety.google/adscookies/\">Google Analytics</a>",
-                    expiration: "Session"
+                    description: "Persists the session state. Set by <a href=\"https://business.safety.google/adscookies/\" target=\"_blank\" rel=\"noopener\">Google Analytics</a>.",
+                    expiration: "2 years"
                   }
                 ]
               }
